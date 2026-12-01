@@ -593,12 +593,8 @@ class Fornax_2019(SupernovaModel):
         """
         if theta == None:
             theta = self.theta
-        else: 
-            self.theta = theta
         if phi == None:
             phi = self.phi
-        else: 
-            self.phi = phi
 
         if theta == None or phi == None:
             raise ValueError('Must provide a valid viewing angle(s) for Fornax_2019 model either when initializing a model or through the get_* methods')
