@@ -250,3 +250,42 @@ class TestDSNB:
 def test_imf_weights_for_masses_above_100():
     w = DSNB._imf_weights(np.array([9.0, 20.0, 100.0, 120.0]))
     assert np.all(w > 0) and np.isclose(w.sum(), 1.0)
+
+
+def test_spectra_kwargs_for_models_needing_angles():
+    """3D models such as Fornax_2019 need viewing angles in get_initial_spectra."""
+    import numpy as np
+    import pytest
+    import astropy.units as u
+    from snewpy.flavor import ThreeFlavor
+    from snewpy.flux import Container
+    from snewpy.flavor_transformation import NoTransformation
+    from snewpy.models.dsnb import DSNB
+
+    class FakeModel3D:
+        time = np.linspace(0, 10, 11) << u.s
+        metadata = {'Progenitor mass': 10 * u.solMass}
+
+        def get_initial_spectra(self, t, E, theta, phi):
+            data = np.zeros((len(ThreeFlavor), t.size, E.size))
+            i = list(ThreeFlavor).index(ThreeFlavor.NU_E_BAR)
+            data[i] = np.exp(-E.to_value(u.MeV) / 10)
+            return Container(data / (u.MeV * u.s), flavor=list(ThreeFlavor),
+                             time=t.to(u.s), energy=E.to(u.MeV),
+                             flavor_scheme=ThreeFlavor)
+
+        def get_transformed_spectra(self, t, E, flavor_xform):
+            # same as the SNEWPY base class: no angles are passed on
+            return flavor_xform.apply_to(self.get_initial_spectra(t, E))
+
+    t = np.linspace(0, 1, 2) << u.yr
+    E = np.linspace(1, 50, 20) << u.MeV
+
+    with pytest.raises(TypeError):
+        DSNB([FakeModel3D()]).get_flux(t, E)
+
+    dsnb = DSNB([FakeModel3D()],
+                spectra_kwargs={'theta': 0 * u.deg, 'phi': 0 * u.deg})
+    flux = dsnb.get_flux(t, E, NoTransformation())
+    assert np.all(np.isfinite(flux.array.value))
+    assert flux.array.max().value > 0
