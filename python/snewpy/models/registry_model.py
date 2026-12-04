@@ -131,7 +131,7 @@ def _expand_defaults(func, **defaults):
     params_updated+=[inspect.Parameter(name,kind=inspect.Parameter.KEYWORD_ONLY, default=value) for name,value in defaults.items()]
     func.__signature__ = S.replace(parameters=params_updated)
 
-_default_labels={'eos':'EOS', 'magnetic_field_exponent':'B_0 Exponent'}
+_default_labels={'eos':'EOS', 'magnetic_field_exponent':'B_0 Exponent', 'arg':'arg', 'opt':'opt', 'arg1':'arg1', 'arg2':'arg2'}
 _default_descriptions={'eos':'Equation of state',
                        'progenitor_mass':'Mass of model progenitor in units Msun',
                        'revival_time':'Time of shock revival in model in units ms',
