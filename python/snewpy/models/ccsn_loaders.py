@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import tarfile
+from typing import ClassVar
 
 from astropy import units as u
 from astropy.table import Table, join
@@ -283,6 +284,8 @@ class Kuroda_2020(PinchedModel):
         super().__init__(simtab, metadata)
 
 class Fornax_2019(SupernovaModel):
+    _cache: ClassVar[dict] = {}  # Speed up init of different observer directions for the same progenitor
+
     def __init__(self, filename, metadata={}, cache_flux=False):
         """
         Parameters
@@ -292,6 +295,15 @@ class Fornax_2019(SupernovaModel):
         cache_flux : bool
             If true, pre-compute the flux on a fixed angular grid and store the values in a FITS file.
         """
+        if filename in Fornax_2019._cache:
+            new_theta = self.theta
+            new_phi = self.phi
+            cache = Fornax_2019._cache[filename]
+            self.__dict__.update(cache.__dict__)
+            self.theta = new_theta
+            self.phi = new_phi
+            return
+        
         # Open the requested filename using the model downloader.
         datafile = self.request_file(filename)
                 
@@ -360,6 +372,8 @@ class Fornax_2019(SupernovaModel):
             if cache_flux:
                 self._write_fits(fitsfile, overwrite=True)
                 self.is_cached = True
+
+        Fornax_2019._cache[filename] = self
 
     @staticmethod
     def _load_entire_hdf5(dct):
