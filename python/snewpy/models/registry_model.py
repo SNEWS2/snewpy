@@ -131,7 +131,7 @@ def _expand_defaults(func, **defaults):
     params_updated+=[inspect.Parameter(name,kind=inspect.Parameter.KEYWORD_ONLY, default=value) for name,value in defaults.items()]
     func.__signature__ = S.replace(parameters=params_updated)
 
-_default_labels={'eos':'EOS', 'magnetic_field_exponent':'B_0 Exponent'}
+_default_labels={'eos':'EOS', 'magnetic_field_exponent':'B_0 Exponent', 'arg':'arg', 'opt':'opt', 'arg1':'arg1', 'arg2':'arg2'}
 _default_descriptions={'eos':'Equation of state',
                        'progenitor_mass':'Mass of model progenitor in units Msun',
                        'revival_time':'Time of shock revival in model in units ms',
@@ -369,17 +369,18 @@ def RegistryModel(_param_validator=None, **params):
                 # enforce the default parameters
                 params = inspect.signature(self.__init__).bind(*args, **kwargs)
                 params.apply_defaults()
-                #select the parameters which correspond to metadata
-                arguments = {name:val for name,val in params.arguments.items() if name in self.parameters}
-                arguments = self.parameters._fill_default_parameters(**arguments)
-                arguments = self.parameters._apply_precision(**arguments)
+                params.arguments = self.parameters._apply_precision(**params.arguments)
+                # select the parameters which correspond to metadata
+                metadata = {name:val for name,val in params.arguments.items() if name in self.parameters}
+                metadata = self.parameters._fill_default_parameters(**metadata)
                 # validate the input parameters
-                self.parameters.validate(**arguments)
-                #Store model metadata
-                self.metadata = {self.parameters[name].label: value for name,value in arguments.items()}
-                #call the constructor with only the needed arguments (the rest are only for metadata)
+                self.parameters.validate(**metadata)
+                # store model metadata
+                self.metadata = {self.parameters[name].label: value for name,value in metadata.items()}
+                # call the decorated class’s constructor with only the needed arguments
+                # `params` contains `__init__` params of the decorated class and metadata-only params passed to the decorator
                 S = inspect.signature(super().__init__)
-                init_params = {name:val for name,val in arguments.items() if name in S.parameters}
+                init_params = {name:val for name,val in params.arguments.items() if name in S.parameters}
                 return super().__init__(**init_params)
                 
             @classmethod
