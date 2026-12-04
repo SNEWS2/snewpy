@@ -369,10 +369,10 @@ def RegistryModel(_param_validator=None, **params):
                 # enforce the default parameters
                 params = inspect.signature(self.__init__).bind(*args, **kwargs)
                 params.apply_defaults()
+                params.arguments = self.parameters._apply_precision(**params.arguments)
                 # select the parameters which correspond to metadata
                 metadata = {name:val for name,val in params.arguments.items() if name in self.parameters}
                 metadata = self.parameters._fill_default_parameters(**metadata)
-                metadata = self.parameters._apply_precision(**metadata)
                 # validate the input parameters
                 self.parameters.validate(**metadata)
                 # store model metadata
