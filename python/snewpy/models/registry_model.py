@@ -369,17 +369,18 @@ def RegistryModel(_param_validator=None, **params):
                 # enforce the default parameters
                 params = inspect.signature(self.__init__).bind(*args, **kwargs)
                 params.apply_defaults()
-                #select the parameters which correspond to metadata
-                arguments = {name:val for name,val in params.arguments.items() if name in self.parameters}
-                arguments = self.parameters._fill_default_parameters(**arguments)
-                arguments = self.parameters._apply_precision(**arguments)
+                # select the parameters which correspond to metadata
+                metadata = {name:val for name,val in params.arguments.items() if name in self.parameters}
+                metadata = self.parameters._fill_default_parameters(**metadata)
+                metadata = self.parameters._apply_precision(**metadata)
                 # validate the input parameters
-                self.parameters.validate(**arguments)
-                #Store model metadata
-                self.metadata = {self.parameters[name].label: value for name,value in arguments.items()}
-                #call the constructor with only the needed arguments (the rest are only for metadata)
+                self.parameters.validate(**metadata)
+                # store model metadata
+                self.metadata = {self.parameters[name].label: value for name,value in metadata.items()}
+                # call the decorated class’s constructor with only the needed arguments
+                # `params` contains `__init__` params of the decorated class and metadata-only params passed to the decorator
                 S = inspect.signature(super().__init__)
-                init_params = {name:val for name,val in arguments.items() if name in S.parameters}
+                init_params = {name:val for name,val in params.arguments.items() if name in S.parameters}
                 return super().__init__(**init_params)
                 
             @classmethod
