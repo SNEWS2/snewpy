@@ -213,12 +213,6 @@ class DSNB:
         Upper redshift limit. Default: 5.
     n_z : int, optional
         Number of redshift grid points. Default: 800.
-    spectra_kwargs : dict, optional
-        Extra keyword arguments for the ``get_initial_spectra`` of every
-        model, for models that need them, such as the viewing angles of 3D
-        models: ``{'theta': 23.55*u.degree, 'phi': 22.5*u.degree}``. When
-        given, the flavor transformation is applied to the result. All models
-        use the same arguments. Default: none.
 
     Raises
     ------
@@ -247,7 +241,6 @@ class DSNB:
         cosmology                              = None,
         z_max     : float                      = 5.0,
         n_z       : int                        = 800,
-        spectra_kwargs : Optional[dict]        = None,
     ):
         models, masses = [], []
         for item in sn_models:
@@ -282,7 +275,6 @@ class DSNB:
         self.cosmology = cosmology or _PLANCK18
         self.z_max     = float(z_max)
         self.n_z       = int(n_z)
-        self._spectra_kwargs = dict(spectra_kwargs or {})
 
     # ------------------------------------------------------------------
     @staticmethod
@@ -351,18 +343,7 @@ class DSNB:
         """
         dNdE = np.zeros(E_emit.size)
         for model, weight in zip(self._models, self._weights):
-            if self._spectra_kwargs:
-                # Models such as Fornax_2019 need extra arguments (viewing
-                # angles) that get_transformed_spectra cannot pass on. Do the
-                # same two steps it does, with the arguments added.
-                initial = model.get_initial_spectra(
-                    model.time, E_emit, **self._spectra_kwargs
-                )
-                spectra = flavor_xform.apply_to(initial)
-            else:
-                spectra = model.get_transformed_spectra(
-                    model.time, E_emit, flavor_xform
-                )
+            spectra  = model.get_transformed_spectra(model.time, E_emit, flavor_xform)
             per_sn   = spectra.integrate('time')          # (flavor, 1, energy), 1/MeV
             i_nuebar = list(per_sn.flavor).index(ThreeFlavor.NU_E_BAR)
             dNdE    += weight * per_sn.array[i_nuebar, 0, :].to_value(1 / u.MeV)
