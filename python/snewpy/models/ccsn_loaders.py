@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import tarfile
+from typing import ClassVar
 
 from astropy import units as u
 from astropy.table import Table, join
@@ -283,6 +284,8 @@ class Kuroda_2020(PinchedModel):
         super().__init__(simtab, metadata)
 
 class Fornax_2019(SupernovaModel):
+    _cache: ClassVar[dict] = {}  # Speed up init of different observer directions for the same progenitor
+
     def __init__(self, filename, metadata={}, cache_flux=False):
         """
         Parameters
@@ -292,6 +295,15 @@ class Fornax_2019(SupernovaModel):
         cache_flux : bool
             If true, pre-compute the flux on a fixed angular grid and store the values in a FITS file.
         """
+        if filename in Fornax_2019._cache:
+            new_theta = self.theta
+            new_phi = self.phi
+            cache = Fornax_2019._cache[filename]
+            self.__dict__.update(cache.__dict__)
+            self.theta = new_theta
+            self.phi = new_phi
+            return
+        
         # Open the requested filename using the model downloader.
         datafile = self.request_file(filename)
                 
@@ -360,6 +372,8 @@ class Fornax_2019(SupernovaModel):
             if cache_flux:
                 self._write_fits(fitsfile, overwrite=True)
                 self.is_cached = True
+
+        Fornax_2019._cache[filename] = self
 
     @staticmethod
     def _load_entire_hdf5(dct):
@@ -568,14 +582,7 @@ class Fornax_2019(SupernovaModel):
 
         return E, dE, binspec
         
-    def get_initial_spectra(self, t, E, theta, phi, flavors=ThreeFlavor, interpolation='linear'):
-        spectra_dict = self._get_initial_spectra_dict(t, E, theta, phi, flavors, interpolation)
-        return Spectrum.from_dict(spectra_dict,
-                                  time=t,
-                                  energy=E,
-                                  flavor_scheme=ThreeFlavor)
-
-    def _get_initial_spectra_dict(self, t, E, theta, phi, flavors=ThreeFlavor, interpolation='linear'):
+    def _get_initial_spectra_dict(self, t, E, theta=None, phi=None, flavors=ThreeFlavor, interpolation='linear'):
         """Get neutrino spectra/luminosity curves before flavor transformation.
 
         Parameters
@@ -598,6 +605,14 @@ class Fornax_2019(SupernovaModel):
         initial_spectra : dict
             Dictionary of model spectra, keyed by neutrino flavor.
         """
+        if theta == None:
+            theta = self.theta
+        if phi == None:
+            phi = self.phi
+
+        if theta == None or phi == None:
+            raise ValueError('Must provide a valid viewing angle(s) for Fornax_2019 model either when initializing a model or through the get_* methods')
+            
         initial_spectra = {}
 
         # Extract the binned spectra for the input t, theta, phi:
