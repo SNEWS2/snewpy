@@ -69,7 +69,7 @@ snewpy_unit_bases = [u.MeV, u.m, u.s, u.kg]
 import matplotlib.pyplot as plt
 
 class Axes(IntEnum):
-    """Enum to keep the number number of the array dimension for each axis""" 
+    """Enum to keep the number of the array dimension for each axis""" 
     flavor=0, #Flavor dimension
     time=1,   #Time dimension
     energy=2, #Energy dimension
@@ -266,7 +266,7 @@ class _ContainerBase:
 
             limits: np.ndarray or None
                 A sorted array (or `astropy.Quantity` consistent with the units of given axis) of integration limits
-                If limits are None (default), then integrate over the the whole range of this axis
+                If limits are None (default), then integrate over the whole range of this axis
                 Otherwise limits are treated as bin edges - the integration  happens within each bin limits
                 
         Returns
