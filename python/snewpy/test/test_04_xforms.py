@@ -732,3 +732,34 @@ class TestFlavorTransformations:
              [0.16723781, 0.41703993, 0.41572226, 0.        , 0.        , 0.        ],
              [0.        , 0.        , 0.        , 0.16572112, 0.41854414, 0.41573474]])
         assert np.allclose(Pfm[:,:,0].array, m.T)
+
+
+@pytest.mark.parametrize('vacuum', [
+    xforms.in_vacuum.NeutrinoDecay(),
+    xforms.in_vacuum.QuantumDecoherence(n=1),  # n=0 would not depend on energy
+], ids=['NeutrinoDecay', 'QuantumDecoherence'])
+@pytest.mark.parametrize('nt, nE', [(4, 4), (2, 12), (3, 5), (1, 6), (5, 1)])
+def test_vacuum_transformations_on_time_energy_grid(vacuum, nt, nE):
+    """An energy-dependent vacuum transformation applied to a (time, energy) grid
+    must give the same values as applying it to each (time, energy) point separately.
+    """
+    from snewpy.flux import Container
+
+    t = np.linspace(0.1, 1, nt) << u.s
+    E = np.linspace(5, 60, nE) << u.MeV
+    # a flux that depends on time and energy, so that mixing up the axes is visible
+    data = (1 + np.arange(6)[:, None, None]) * (1 + np.arange(nt)[None, :, None]) * (1 + 0.1 * np.arange(nE)[None, None, :])
+    unit = 1 / (u.MeV * u.s * u.m**2)
+
+    def apply(data, t, E):
+        xform = xforms.TransformationChain(xforms.in_sn.AdiabaticMSW(), vacuum,
+                                           mixing_params=MixingParameters('NORMAL'))
+        flux = Container(data << unit, flavor=list(ThreeFlavor), time=t, energy=E)
+        return xform.apply_to(flux).array.to_value(unit)
+
+    grid = apply(data, t, E)
+    assert grid.shape == (6, nt, nE)
+    for i in range(nt):
+        for j in range(nE):
+            point = apply(data[:, i:i+1, j:j+1], t[i:i+1], E[j:j+1])
+            assert np.allclose(grid[:, i, j], point[:, 0, 0])
