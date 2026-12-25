@@ -322,7 +322,7 @@ class RateCalculator(SnowglobesData):
 
         Input flux can either be energy differential flux :math:`F_\nu(E_i) = \frac{d N}{d_E}(E_i)` or integral flux in the energy bins :math:`N_{\nu}(E_i)`.
         
-        If the `detector_effects=False` the result is the number of neutrino interactions :math:`N` - a product with with cross-section :math:`\sigma(E)` and the number of targets in the detector :math:`N_{tgt}`:
+        If the `detector_effects=False` the result is the number of neutrino interactions :math:`N` - a product with cross-section :math:`\sigma(E)` and the number of targets in the detector :math:`N_{tgt}`:
 
         .. math:: N (E_i) = N_{tgt} \cdot F_\nu(E_i)\cdot \sigma(E_i)
 
