@@ -16,6 +16,17 @@ from snewpy.neutrino import MassHierarchy
 ###############################################################################
 # Vacuum transformations
 ###############################################################################
+def _time_energy_dims(E):
+    """Extra dimensions for a matrix that depends on energy only.
+
+    A flux container stores its data as (flavor, time, energy), so an energy-dependent
+    matrix must have shape ``(..., 1, len(E))``: length 1 along time, ``len(E)`` along energy.
+    Without the time axis the energy would be matched with the time axis when the matrix
+    is applied to a flux. For a single (scalar) energy no extra dimensions are added.
+    """
+    E = np.asarray(E)
+    return (1, *E.shape) if E.ndim else ()
+
 class VacuumTransformation(ABC):
     @abstractmethod
     def P_mm(self, t, E)->FlavorMatrix:
@@ -66,7 +77,7 @@ class NeutrinoDecay(VacuumTransformation, ThreeFlavorTransformation):
 
     def P_mm(self, t, E)->FlavorMatrix:
         decay_factor = np.exp(-self.gamma(E)*self.d)
-        PND = FlavorMatrix.eye(self.mixing_params.basis_mass, extra_dims=E.shape)
+        PND = FlavorMatrix.eye(self.mixing_params.basis_mass, extra_dims=_time_energy_dims(E))
 
         if self.mixing_params.mass_order == MassHierarchy.NORMAL:
             PND['NU_1','NU_3'] = 1 - decay_factor
@@ -113,7 +124,7 @@ class QuantumDecoherence(VacuumTransformation, ThreeFlavorTransformation):
         super().__init__()
 
     def P_mm(self, t, E)->FlavorMatrix: 
-        PQD = FlavorMatrix.zeros(self.mixing_params.basis_mass, extra_dims=E.shape)
+        PQD = FlavorMatrix.zeros(self.mixing_params.basis_mass, extra_dims=_time_energy_dims(E))
         x =  (E/self.E0)**self.n
         PQD['NU_1','NU_1'] = 1/3 + 1/2 * np.exp(-(self.Gamma3 + self.Gamma8 / 3) * x * self.d) \
                   + 1/6 * np.exp(-self.Gamma8 * x * self.d)
