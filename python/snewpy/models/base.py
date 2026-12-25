@@ -167,7 +167,7 @@ class SupernovaModel(ABC, LocalFileLoader):
         t : astropy.Quantity
             Time to evaluate the neutrino spectra.
         E : astropy.Quantity or ndarray of astropy.Quantity
-            Energies to evaluate the the neutrino spectra.
+            Energies to evaluate the neutrino spectra.
         distance : astropy.Quantity or float (in kpc)
             Distance from supernova.
         flavor_xform : FlavorTransformation
