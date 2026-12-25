@@ -1012,7 +1012,7 @@ class Takata_2025(PinchedModel):
         
 
 class Bugli_2021(PinchedModel):
-    """Model based on `Buggli (2021) <https://arxiv.org/abs/2105.00665>`_.
+    """Model based on `Bugli (2021) <https://arxiv.org/abs/2105.00665>`_.
     """
 
     def __init__(self, filename, metadata={}):
