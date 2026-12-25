@@ -193,7 +193,7 @@ class OConnor_2015(loaders.OConnor_2015):
                                ),
 )
 class Zha_2021(loaders.Zha_2021):
-    """Model based on the hadron-quark phse transition models from `Zha et al. 2021 <https://arxiv.org/abs/2103.02268>`_.
+    """Model based on the hadron-quark phase transition models from `Zha et al. 2021 <https://arxiv.org/abs/2103.02268>`_.
     """
     def __init__(self, *, progenitor_mass:u.Quantity):
         self.metadata["EOS"] = "STOS_B145"
@@ -502,7 +502,7 @@ class Takata_2025(loaders.Takata_2025):
         (p['Bfield'] == 'L2' and p['rotation'] == None and p['grav'] in ['A','B'])
 )        
 class Bugli_2021(loaders.Bugli_2021):
-    """Model based on `Buggli (2021) <https://arxiv.org/abs/2105.00665>`_.
+    """Model based on `Bugli (2021) <https://arxiv.org/abs/2105.00665>`_.
     """
     def __init__(self, *, Bfield:str, direction:str, rotation:int=None, grav:str=None):
 
